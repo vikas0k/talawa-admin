@@ -12,7 +12,8 @@ beforeAll(() => {
 });
 
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MockedProvider } from '@apollo/client/testing';
 import { PRESIGNED_URL } from 'GraphQl/Mutations/mutations';
 import { useMinioUpload } from './MinioUpload';
@@ -96,6 +97,7 @@ describe('Minio Upload Integration', (): void => {
 
   it('should upload a file and call onUploadComplete with the expected result', async (): Promise<void> => {
     const handleComplete = vi.fn();
+    const user = userEvent.setup();
 
     render(
       <MockedProvider mocks={successMocks}>
@@ -105,13 +107,11 @@ describe('Minio Upload Integration', (): void => {
 
     const file = new File(['dummy content'], 'test.png', { type: 'image/png' });
     const input = screen.getByTestId('file-input') as HTMLInputElement;
-    Object.defineProperty(input, 'files', {
-      value: [file],
-      writable: false,
-    });
-    fireEvent.change(input);
+    user.upload(input, file);
 
-    expect(screen.getByTestId('status').textContent).toBe('uploading');
+    await waitFor(() => {
+      expect(screen.getByTestId('status').textContent).toBe('uploading');
+    });
     await waitFor(() => {
       expect(screen.getByTestId('status').textContent).toBe('success');
     });
@@ -135,6 +135,7 @@ describe('Minio Upload Integration', (): void => {
 
   it('should log error "Failed to get presigned URL" when mutation returns no createPresignedUrl', async () => {
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const user = userEvent.setup();
     const missingUrlMocks = [
       {
         request: {
@@ -162,11 +163,7 @@ describe('Minio Upload Integration', (): void => {
 
     const file = new File(['dummy content'], 'test.png', { type: 'image/png' });
     const input = screen.getByTestId('file-input') as HTMLInputElement;
-    Object.defineProperty(input, 'files', {
-      value: [file],
-      writable: false,
-    });
-    fireEvent.change(input);
+    await user.upload(input, file);
 
     await waitFor(() => {
       expect(screen.getByTestId('status').textContent).toBe('error');
@@ -181,6 +178,7 @@ describe('Minio Upload Integration', (): void => {
   });
 
   it('should set status to error if mutation returns no data or missing createPresignedUrl', async () => {
+    const user = userEvent.setup();
     const errorMock = [
       {
         request: {
@@ -209,11 +207,7 @@ describe('Minio Upload Integration', (): void => {
 
     const file = new File(['dummy content'], 'test.png', { type: 'image/png' });
     const input = screen.getByTestId('file-input') as HTMLInputElement;
-    Object.defineProperty(input, 'files', {
-      value: [file],
-      writable: false,
-    });
-    fireEvent.change(input);
+    await user.upload(input, file);
 
     await waitFor(() => {
       expect(screen.getByTestId('status').textContent).toBe('error');
@@ -223,6 +217,7 @@ describe('Minio Upload Integration', (): void => {
   });
 
   it('should set status to error when file upload fails', async () => {
+    const user = userEvent.setup();
     (
       global.fetch as unknown as {
         mockImplementationOnce: (fn: () => Promise<Response>) => void;
@@ -238,11 +233,7 @@ describe('Minio Upload Integration', (): void => {
 
     const file = new File(['dummy content'], 'test.png', { type: 'image/png' });
     const input = screen.getByTestId('file-input') as HTMLInputElement;
-    Object.defineProperty(input, 'files', {
-      value: [file],
-      writable: false,
-    });
-    fireEvent.change(input);
+    await user.upload(input, file);
 
     await waitFor(() => {
       expect(screen.getByTestId('status').textContent).toBe('error');
@@ -253,6 +244,7 @@ describe('Minio Upload Integration', (): void => {
 
   it('should log error "File upload failed" when file upload returns not ok', async () => {
     const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const user = userEvent.setup();
     render(
       <MockedProvider mocks={successMocks}>
         <TestComponent onUploadComplete={vi.fn()} />
@@ -265,11 +257,7 @@ describe('Minio Upload Integration', (): void => {
 
     const file = new File(['dummy content'], 'test.png', { type: 'image/png' });
     const input = screen.getByTestId('file-input') as HTMLInputElement;
-    Object.defineProperty(input, 'files', {
-      value: [file],
-      writable: false,
-    });
-    fireEvent.change(input);
+    await user.upload(input, file);
 
     await waitFor(() => {
       expect(screen.getByTestId('status').textContent).toBe('error');
